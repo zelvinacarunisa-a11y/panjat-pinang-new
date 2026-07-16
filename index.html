@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panjat Pinang Matematika</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Friendly rounded typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* Custom bubbly pulse animation for win */
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-bounce-slow {
+            animation: bounce-slow 2s infinite ease-in-out;
+        }
+        /* Shake animation for incorrect answer */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.2s ease-in-out 2;
+        }
+        /* Wave flag animation */
+        @keyframes wave {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(5deg); }
+        }
+        .flag-wave {
+            animation: wave 1.5s infinite ease-in-out;
+            transform-origin: bottom left;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-sky-100 via-teal-50 to-emerald-100 min-h-screen flex flex-col justify-between overflow-x-hidden p-3 md:p-6 text-gray-800">
+
+    <script>
+        // Custom Audio synthesizer to avoid any external audio assets breaking
+        const playSound = (type) => {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                if (type === 'click') {
+                    osc.frequency.setValueAtTime(350, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(150, ctx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.15);
+                } else if (type === 'correct') {
+                    // Success chord
+                    osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+                    osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.08); // E5
+                    osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.16); // G5
+                    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.4);
+                } else if (type === 'wrong') {
+                    // Fail buzz
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(180, ctx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(120, ctx.currentTime + 0.25);
+                    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.25);
+                } else if (type === 'win') {
+                    // Triumphant Fanfare!
+                    const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((note, index) => {
+                        const sOsc = ctx.createOscillator();
+                        const sGain = ctx.createGain();
+                        sOsc.connect(sGain);
+                        sGain.connect(ctx.destination);
+                        sOsc.frequency.setValueAtTime(note, ctx.currentTime + index * 0.08);
+                        sGain.gain.setValueAtTime(0.1, ctx.currentTime + index * 0.08);
+                        sGain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + index * 0.08 + 0.5);
+                        sOsc.start(ctx.currentTime + index * 0.08);
+                        sOsc.stop(ctx.currentTime + index * 0.08 + 0.5);
+                    });
+                }
+            } catch (e) {
+                console.warn("Audio contextual synthesis blocked or not supported on this browser context.", e);
+            }
+        };
+    </script>
+
+    <div class="max-w-6xl w-full mx-auto flex-grow flex flex-col justify-between">
+        
+        <!-- Header Ribbon (Indonesian patriotic touch) -->
+        <div class="w-full flex justify-between items-center px-4 py-2 border-b-4 border-dashed border-red-400 bg-white/75 rounded-full shadow-md mb-4 shrink-0">
+            <div class="flex items-center gap-2">
+                <span class="text-3xl">🇮🇩</span>
+                <span class="text-xs md:text-sm font-bold tracking-wider text-red-600 uppercase">Spesial Hari Kemerdekaan</span>
+            </div>
+            <div class="flex gap-2 text-sm text-emerald-700 font-semibold items-center bg-emerald-100 px-3 py-1 rounded-full">
+                <span class="w-2 h-2 bg-emerald-500 rounded-full animate-ping"></span>
+                <span>Belajar Matematika Seru</span>
+            </div>
+        </div>
+
+        <!-- STAGE 1: HOME PAGE (OPERATIONS & MODE SELECTION) -->
+        <div id="page-home" class="flex-grow flex flex-col justify-center items-center py-4">
+            <div class="text-center mb-8 animate-bounce-slow">
+                <h1 class="text-4xl md:text-6xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-emerald-600 drop-shadow-sm leading-tight">
+                    Panjat Pinang Matematika 🧗‍♂️🏆
+                </h1>
+                <p class="text-base md:text-lg text-teal-800 font-medium mt-2 bg-teal-100/50 px-4 py-1.5 rounded-full inline-block">
+                    Yuk panjat tiang sampai puncak dengan menjawab soal matematika!
+                </p>
+            </div>
+
+            <!-- Choose Game Mode: Solo vs Bot OR 2 Players -->
+            <div class="w-full max-w-xl bg-white/80 backdrop-blur border-2 border-emerald-200/60 p-5 rounded-[28px] shadow-xl shadow-teal-900/5 mb-8 text-center">
+                <h3 class="text-sm md:text-base font-bold text-teal-900 uppercase tracking-wider mb-3">👥 Pilih Mode Permainan</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <button id="btn-mode-solo" onclick="setGameMode('solo')" class="relative overflow-hidden group flex flex-col items-center justify-center p-3 rounded-2xl transition-all duration-200 border-2 border-blue-400 bg-blue-50 hover:bg-blue-100/70 shadow-md">
+                        <div class="text-4xl mb-1">👦🤖</div>
+                        <span class="font-extrabold text-sm md:text-base text-blue-900">Main Sendiri</span>
+                        <span class="text-xs text-blue-600/80 mt-0.5">Lawan Bot Komputer</span>
+                        <div id="mode-solo-tick" class="absolute top-1 right-1 bg-blue-500 text-white rounded-full p-1 text-[8px] font-bold">&#10004;</div>
+                    </button>
+                    <button id="btn-mode-duo" onclick="setGameMode('duo')" class="relative overflow-hidden group flex flex-col items-center justify-center p-3 rounded-2xl transition-all duration-200 border-2 border-slate-200 bg-white hover:bg-teal-50 shadow-sm">
+                        <div class="text-4xl mb-1">👦👧</div>
+                        <span class="font-extrabold text-sm md:text-base text-slate-800">Main Berdua</span>
+                        <span class="text-xs text-slate-500 mt-0.5">Satu Layar Bersama</span>
+                        <div id="mode-duo-tick" class="hidden absolute top-1 right-1 bg-teal-500 text-white rounded-full p-1 text-[8px] font-bold">&#10004;</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Choose Operation Title -->
+            <div class="mb-4">
+                <h2 class="text-xl md:text-2xl font-extrabold text-slate-700 tracking-wide">✨ Pilih Jenis Operasi ✨</h2>
+            </div>
+
+            <!-- Operations Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-4xl px-2">
+                <!-- Addition -->
+                <button onclick="selectOperation('+')" class="group flex flex-col items-center justify-center p-6 rounded-[28px] bg-gradient-to-b from-purple-500 to-indigo-600 text-white shadow-lg shadow-indigo-200/50 hover:shadow-indigo-300 hover:scale-105 active:scale-95 transition-all duration-150 border-b-8 border-indigo-800">
+                    <span class="text-5xl md:text-6xl mb-2 drop-shadow group-hover:animate-bounce">➕</span>
+                    <span class="font-bold text-lg md:text-xl tracking-wider">Penjumlahan</span>
+                </button>
+                <!-- Subtraction -->
+                <button onclick="selectOperation('-')" class="group flex flex-col items-center justify-center p-6 rounded-[28px] bg-gradient-to-b from-fuchsia-500 to-purple-600 text-white shadow-lg shadow-purple-200/50 hover:shadow-purple-300 hover:scale-105 active:scale-95 transition-all duration-150 border-b-8 border-purple-800">
+                    <span class="text-5xl md:text-6xl mb-2 drop-shadow group-hover:animate-bounce">➖</span>
+                    <span class="font-bold text-lg md:text-xl tracking-wider">Pengurangan</span>
+                </button>
+                <!-- Multiplication -->
+                <button onclick="selectOperation('*')" class="group flex flex-col items-center justify-center p-6 rounded-[28px] bg-gradient-to-b from-violet-600 to-indigo-700 text-white shadow-lg shadow-indigo-300/50 hover:shadow-indigo-400 hover:scale-105 active:scale-95 transition-all duration-150 border-b-8 border-indigo-900">
+                    <span class="text-5xl md:text-6xl mb-2 drop-shadow group-hover:animate-bounce">✖️</span>
+                    <span class="font-bold text-lg md:text-xl tracking-wider">Perkalian</span>
+                </button>
+                <!-- Division -->
+                <button onclick="selectOperation('/')" class="group flex flex-col items-center justify-center p-6 rounded-[28px] bg-gradient-to-b from-indigo-500 to-purple-700 text-white shadow-lg shadow-indigo-200/50 hover:shadow-indigo-300 hover:scale-105 active:scale-95 transition-all duration-150 border-b-8 border-indigo-900">
+                    <span class="text-5xl md:text-6xl mb-2 drop-shadow group-hover:animate-bounce">➗</span>
+                    <span class="font-bold text-lg md:text-xl tracking-wider">Pembagian</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- STAGE 2: LEVEL SELECTION PAGE -->
+        <div id="page-level" class="hidden flex-grow flex flex-col justify-center items-center py-6">
+            <div class="text-center mb-6">
+                <span id="selected-op-badge" class="px-5 py-2 rounded-full bg-violet-600 text-white text-sm font-bold uppercase tracking-widest shadow-md">Mode: PENJUMLAHAN</span>
+                <h1 class="text-3xl md:text-5xl font-extrabold text-teal-900 mt-4">Pilih Tingkat Kesulitan</h1>
+                <p class="text-sm md:text-base text-teal-700 mt-1">Sesuaikan level matematika dengan kemampuanmu</p>
+            </div>
+
+            <!-- Level buttons container -->
+            <div class="flex flex-col gap-5 w-full max-w-xl px-4">
+                <!-- Beginner Level -->
+                <button onclick="selectLevel('beginner')" class="group relative flex items-center gap-4 p-5 rounded-[24px] bg-emerald-50 hover:bg-emerald-100/80 border-2 border-emerald-300 text-emerald-950 shadow-md hover:scale-[1.02] active:scale-95 transition-all duration-150">
+                    <div class="bg-emerald-500 text-white text-3xl w-14 h-14 rounded-full flex items-center justify-center shadow-md">⭐</div>
+                    <div class="text-left">
+                        <span class="block font-black text-xl md:text-2xl text-emerald-800">Beginner (Pemula)</span>
+                        <span class="block text-sm text-emerald-600 font-semibold" id="label-desc-beginner">1 Angka + 1 Angka</span>
+                    </div>
+                </button>
+
+                <!-- Amateur Level -->
+                <button onclick="selectLevel('amateur')" class="group relative flex items-center gap-4 p-5 rounded-[24px] bg-orange-50 hover:bg-orange-100/80 border-2 border-orange-300 text-orange-950 shadow-md hover:scale-[1.02] active:scale-95 transition-all duration-150">
+                    <div class="bg-orange-500 text-white text-3xl w-14 h-14 rounded-full flex items-center justify-center shadow-md">⭐⭐</div>
+                    <div class="text-left">
+                        <span class="block font-black text-xl md:text-2xl text-orange-800">Amateur (Menengah)</span>
+                        <span class="block text-sm text-orange-600 font-semibold" id="label-desc-amateur">Campuran 1 Angka & 2 Angka</span>
+                    </div>
+                </button>
+
+                <!-- Pro Level -->
+                <button onclick="selectLevel('pro')" class="group relative flex items-center gap-4 p-5 rounded-[24px] bg-rose-50 hover:bg-rose-100/80 border-2 border-rose-300 text-rose-950 shadow-md hover:scale-[1.02] active:scale-95 transition-all duration-150">
+                    <div class="bg-rose-500 text-white text-3xl w-14 h-14 rounded-full flex items-center justify-center shadow-md">⭐⭐⭐</div>
+                    <div class="text-left">
+                        <span class="block font-black text-xl md:text-2xl text-rose-800">Pro (Ahli)</span>
+                        <span class="block text-sm text-rose-600 font-semibold" id="label-desc-pro">2 Angka + 2 Angka</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Back navigation -->
+            <button onclick="goToPage('home')" class="mt-8 flex items-center gap-2 bg-white px-5 py-2.5 rounded-full border border-slate-300 text-slate-700 hover:bg-slate-50 active:scale-95 transition-all font-bold text-sm shadow">
+                ← Kembali ke Menu Utama
+            </button>
+        </div>
+
+        <!-- STAGE 3: GAMEPLAY PAGE (PANJAT PINANG SCREEN) -->
+        <div id="page-game" class="hidden flex-grow flex flex-col md:grid md:grid-cols-12 gap-4 items-stretch py-2">
+            
+            <!-- Player 1 Box (LEFT) -->
+            <div class="col-span-12 md:col-span-4 bg-white/90 border-2 border-red-300 rounded-[32px] p-4 flex flex-col justify-between shadow-lg relative overflow-hidden">
+                <!-- Player header badge -->
+                <div class="flex justify-between items-center bg-gradient-to-r from-red-500 to-rose-600 text-white px-4 py-2 rounded-2xl mb-3">
+                    <span class="font-extrabold text-sm md:text-base">👦 PEMAIN 1 (MERAH)</span>
+                    <span id="p1-correct-badge" class="bg-white/30 px-3 py-0.5 rounded-full text-xs font-black">BENAR: 0/7</span>
+                </div>
+
+                <!-- Score Progress Mini Bar -->
+                <div class="w-full bg-slate-100 rounded-full h-3 mb-4 overflow-hidden border border-slate-200">
+                    <div id="p1-progress-fill" class="bg-red-500 h-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <!-- Math Question Area -->
+                <div id="p1-question-container" class="flex-grow flex flex-col justify-center items-center py-4 bg-red-50/50 rounded-2xl border border-red-100 transition-all duration-200">
+                    <span class="text-xs uppercase font-extrabold text-red-500 tracking-wider">Hitunglah Soal Ini!</span>
+                    <div id="p1-question" class="text-4xl md:text-5xl font-black text-slate-800 tracking-wide my-2">12 + 5 = ?</div>
+                    <div id="p1-answer-display" class="w-40 h-14 bg-white border-2 border-red-300 rounded-xl flex items-center justify-center text-3xl font-bold text-red-600 shadow-inner">
+                        &nbsp;
+                    </div>
+                </div>
+
+                <!-- Onscreen Keyboard -->
+                <div class="mt-4">
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="pressKey('p1', '1')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">1</button>
+                        <button onclick="pressKey('p1', '2')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">2</button>
+                        <button onclick="pressKey('p1', '3')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">3</button>
+                        <button onclick="pressKey('p1', '4')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">4</button>
+                        <button onclick="pressKey('p1', '5')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">5</button>
+                        <button onclick="pressKey('p1', '6')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">6</button>
+                        <button onclick="pressKey('p1', '7')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">7</button>
+                        <button onclick="pressKey('p1', '8')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">8</button>
+                        <button onclick="pressKey('p1', '9')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">9</button>
+                        <button onclick="pressKey('p1', 'C')" class="h-12 bg-red-500 hover:bg-red-600 rounded-xl text-lg font-black active:scale-90 transition-all text-white">HAPUS</button>
+                        <button onclick="pressKey('p1', '0')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">0</button>
+                        <button onclick="pressKey('p1', 'GO')" class="h-12 bg-blue-600 hover:bg-blue-700 rounded-xl text-lg font-black active:scale-90 transition-all text-white shadow-md shadow-blue-200">KIRIM</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- The Panjat Pinang Pole SVG Area (CENTER) -->
+            <div class="col-span-12 md:col-span-4 bg-gradient-to-b from-sky-200/60 to-emerald-100/60 rounded-[32px] border border-teal-200 p-4 flex flex-col justify-between shadow-lg relative min-h-[360px]">
+                
+                <!-- SVG Board Container -->
+                <div class="absolute inset-0 w-full h-full p-2 z-0">
+                    <svg class="w-full h-full" viewBox="0 0 400 500" preserveAspectRatio="none">
+                        <!-- Clouds -->
+                        <path d="M 50 80 Q 70 60 90 80 T 130 80 Q 150 110 100 110 Z" fill="white" opacity="0.6"/>
+                        <path d="M 280 120 Q 300 100 320 120 T 360 120 Q 380 150 330 150 Z" fill="white" opacity="0.6"/>
+
+                        <!-- Ground -->
+                        <path d="M 0 450 Q 200 440 400 450 L 400 500 L 0 500 Z" fill="#4ade80" />
+                        <path d="M 0 470 Q 200 460 400 470 L 400 500 L 0 500 Z" fill="#22c55e" />
+
+                        <!-- Pole 1 (Left - Red Team) -->
+                        <rect x="135" y="60" width="12" height="390" fill="#a16207" rx="3" />
+                        <!-- Pole 2 (Right - Blue Team / AI) -->
+                        <rect x="255" y="60" width="12" height="390" fill="#a16207" rx="3" />
+
+                        <!-- Pole 1 Lines (grease effects) -->
+                        <line x1="135" y1="120" x2="147" y2="120" stroke="#713f12" stroke-width="2"/>
+                        <line x1="135" y1="200" x2="147" y2="200" stroke="#713f12" stroke-width="2"/>
+                        <line x1="135" y1="280" x2="147" y2="280" stroke="#713f12" stroke-width="2"/>
+                        <line x1="135" y1="360" x2="147" y2="360" stroke="#713f12" stroke-width="2"/>
+
+                        <!-- Pole 2 Lines (grease effects) -->
+                        <line x1="255" y1="120" x2="267" y2="120" stroke="#713f12" stroke-width="2"/>
+                        <line x1="255" y1="200" x2="267" y2="200" stroke="#713f12" stroke-width="2"/>
+                        <line x1="255" y1="280" x2="267" y2="280" stroke="#713f12" stroke-width="2"/>
+                        <line x1="255" y1="360" x2="267" y2="360" stroke="#713f12" stroke-width="2"/>
+
+                        <!-- Upper Prizes Wheel Circle (Left Pole) -->
+                        <ellipse cx="141" cy="65" rx="35" ry="8" fill="none" stroke="#64748b" stroke-width="4"/>
+                        <!-- Upper Prizes Wheel Circle (Right Pole) -->
+                        <ellipse cx="261" cy="65" rx="35" ry="8" fill="none" stroke="#64748b" stroke-width="4"/>
+
+                        <!-- Prizes hanging elements for Pole 1 -->
+                        <!-- Guitar -->
+                        <line x1="115" y1="68" x2="115" y2="85" stroke="#475569" stroke-width="2"/>
+                        <!-- Shirt -->
+                        <line x1="141" y1="69" x2="141" y2="90" stroke="#475569" stroke-width="2"/>
+                        <!-- Present -->
+                        <line x1="165" y1="68" x2="165" y2="85" stroke="#475569" stroke-width="2"/>
+
+                        <!-- Prizes hanging elements for Pole 2 -->
+                        <line x1="235" y1="68" x2="235" y2="85" stroke="#475569" stroke-width="2"/>
+                        <line x1="261" y1="69" x2="261" y2="90" stroke="#475569" stroke-width="2"/>
+                        <line x1="285" y1="68" x2="285" y2="85" stroke="#475569" stroke-width="2"/>
+
+                        <!-- Flags on Top (Merah Putih) -->
+                        <!-- Flag 1 -->
+                        <line x1="141" y1="60" x2="141" y2="25" stroke="#334155" stroke-width="3"/>
+                        <path d="M 141 25 L 165 31 L 141 38 Z" fill="white" class="flag-wave"/>
+                        <path d="M 141 25 L 165 31 L 141 31 Z" fill="#ef4444" class="flag-wave"/>
+
+                        <!-- Flag 2 -->
+                        <line x1="261" y1="60" x2="261" y2="25" stroke="#334155" stroke-width="3"/>
+                        <path d="M 261 25 L 285 31 L 261 38 Z" fill="white" class="flag-wave"/>
+                        <path d="M 261 25 L 285 31 L 261 31 Z" fill="#ef4444" class="flag-wave"/>
+                    </svg>
+                </div>
+
+                <!-- Interactive SVG overlays representing PRIZES -->
+                <!-- Pole 1 Prizes -->
+                <div class="absolute left-[20%] top-[14%] flex gap-4 text-2xl z-10 select-none">
+                    <span class="hover:scale-125 transition-transform cursor-pointer" title="Gitar">🎸</span>
+                    <span class="hover:scale-125 transition-transform cursor-pointer" title="Kaos">👕</span>
+                    <span class="hover:scale-125 transition-transform cursor-pointer" title="Hadiah">🎁</span>
+                </div>
+                <!-- Pole 2 Prizes -->
+                <div class="absolute right-[14%] top-[14%] flex gap-4 text-2xl z-10 select-none">
+                    <span class="hover:scale-125 transition-transform cursor-pointer" title="Sepeda">🚲</span>
+                    <span class="hover:scale-125 transition-transform cursor-pointer" title="Kaos">👕</span>
+                    <span class="hover:scale-125 transition-transform cursor-pointer" title="Hadiah">🎁</span>
+                </div>
+
+                <!-- CLIMBING CHARACTERS -->
+                <!-- P1 Character (Red) -->
+                <div id="p1-character" class="absolute z-20 transition-all duration-500 ease-out flex flex-col items-center" style="bottom: 10%; left: calc(34% - 25px); width: 50px;">
+                    <div class="relative flex flex-col items-center">
+                        <!-- Headband Red-White -->
+                        <div class="bg-gradient-to-r from-red-500 to-white h-2 w-7 rounded-t border border-slate-400"></div>
+                        <!-- Face emoji (boy) -->
+                        <div class="text-3xl filter drop-shadow">👦</div>
+                        <!-- Red Sports Clothes -->
+                        <div class="bg-red-500 text-[10px] text-white font-bold px-2 py-0.5 rounded shadow-sm border border-red-600 mt-[-3px]">1</div>
+                        <!-- Climbing limbs indicator -->
+                        <div class="flex gap-4 text-xs mt-[-2px] text-slate-800">
+                            <span>🦵</span><span>🦵</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- P2 Character (Blue) -->
+                <div id="p2-character" class="absolute z-20 transition-all duration-500 ease-out flex flex-col items-center" style="bottom: 10%; left: calc(64% - 25px); width: 50px;">
+                    <div class="relative flex flex-col items-center">
+                        <!-- Headband Blue/White for P2 or AI status -->
+                        <div id="p2-headband" class="bg-gradient-to-r from-blue-500 to-white h-2 w-7 rounded-t border border-slate-400"></div>
+                        <!-- Face emoji -->
+                        <div id="p2-face" class="text-3xl filter drop-shadow">👦</div>
+                        <!-- Blue Sports Clothes -->
+                        <div id="p2-jersey" class="bg-blue-500 text-[10px] text-white font-bold px-2 py-0.5 rounded shadow-sm border border-blue-600 mt-[-3px]">2</div>
+                        <!-- Climbing limbs -->
+                        <div class="flex gap-4 text-xs mt-[-2px] text-slate-800">
+                            <span>🦵</span><span>🦵</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Decorative center helper labels -->
+                <div class="absolute bottom-1 w-full text-center z-10">
+                    <span class="bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider shadow">
+                        TIANG LICIN PELUMAS! 🧼
+                    </span>
+                </div>
+            </div>
+
+            <!-- Player 2 Box (RIGHT) -->
+            <div id="p2-area" class="col-span-12 md:col-span-4 bg-white/90 border-2 border-blue-300 rounded-[32px] p-4 flex flex-col justify-between shadow-lg relative overflow-hidden">
+                <!-- Player header badge -->
+                <div class="flex justify-between items-center bg-gradient-to-r from-blue-500 to-teal-600 text-white px-4 py-2 rounded-2xl mb-3">
+                    <span id="p2-title" class="font-extrabold text-sm md:text-base">👦 PEMAIN 2 (BIRU)</span>
+                    <span id="p2-correct-badge" class="bg-white/30 px-3 py-0.5 rounded-full text-xs font-black">BENAR: 0/7</span>
+                </div>
+
+                <!-- Score Progress Mini Bar -->
+                <div class="w-full bg-slate-100 rounded-full h-3 mb-4 overflow-hidden border border-slate-200">
+                    <div id="p2-progress-fill" class="bg-blue-500 h-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <!-- Math Question Area -->
+                <div id="p2-question-container" class="flex-grow flex flex-col justify-center items-center py-4 bg-blue-50/50 rounded-2xl border border-blue-100 transition-all duration-200">
+                    <!-- Standard question block -->
+                    <div id="p2-question-active-wrapper" class="flex flex-col justify-center items-center">
+                        <span class="text-xs uppercase font-extrabold text-blue-500 tracking-wider">Hitunglah Soal Ini!</span>
+                        <div id="p2-question" class="text-4xl md:text-5xl font-black text-slate-800 tracking-wide my-2">10 - 2 = ?</div>
+                        <div id="p2-answer-display" class="w-40 h-14 bg-white border-2 border-blue-300 rounded-xl flex items-center justify-center text-3xl font-bold text-blue-600 shadow-inner">
+                            &nbsp;
+                        </div>
+                    </div>
+                    <!-- Computer Bot Status block (shown only when in Solo mode) -->
+                    <div id="p2-bot-status" class="hidden flex flex-col justify-center items-center text-center p-3">
+                        <div class="text-4xl animate-bounce mb-2">🤖⚡</div>
+                        <span class="font-extrabold text-blue-800 text-lg">Bot Komputer Sedang Memanjat!</span>
+                        <span class="text-xs text-blue-600 mt-1 max-w-xs">Komputer memanjat otomatis setiap beberapa detik secara acak. Jawab soalmu lebih cepat untuk mengalahkannya!</span>
+                        <div class="mt-3 bg-blue-100 border border-blue-200 rounded-full py-1 px-4 text-xs font-bold text-blue-700">
+                            Kecepatan Bot: <span id="p2-bot-speed">Sedang</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Onscreen Keyboard -->
+                <div id="p2-keyboard-container" class="mt-4">
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="pressKey('p2', '1')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">1</button>
+                        <button onclick="pressKey('p2', '2')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">2</button>
+                        <button onclick="pressKey('p2', '3')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">3</button>
+                        <button onclick="pressKey('p2', '4')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">4</button>
+                        <button onclick="pressKey('p2', '5')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">5</button>
+                        <button onclick="pressKey('p2', '6')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">6</button>
+                        <button onclick="pressKey('p2', '7')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">7</button>
+                        <button onclick="pressKey('p2', '8')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">8</button>
+                        <button onclick="pressKey('p2', '9')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">9</button>
+                        <button onclick="pressKey('p2', 'C')" class="h-12 bg-red-500 hover:bg-red-600 rounded-xl text-lg font-black active:scale-90 transition-all text-white">HAPUS</button>
+                        <button onclick="pressKey('p2', '0')" class="h-12 bg-slate-100 hover:bg-slate-200 rounded-xl text-xl font-bold active:scale-90 transition-all text-slate-700">0</button>
+                        <button onclick="pressKey('p2', 'GO')" class="h-12 bg-blue-600 hover:bg-blue-700 rounded-xl text-lg font-black active:scale-90 transition-all text-white shadow-md shadow-blue-200">KIRIM</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer game instructions & Exit button spanning 12 cols -->
+            <div class="col-span-12 flex flex-col md:flex-row items-center justify-between bg-white/70 backdrop-blur rounded-2xl p-4 border border-teal-200 shadow-md mt-2">
+                <button onclick="goToPage('level')" class="flex items-center gap-1.5 bg-slate-500 hover:bg-slate-600 text-white px-4 py-2 rounded-xl text-sm font-bold transition-all active:scale-95 shadow">
+                    ← Keluar
+                </button>
+                <p class="text-xs md:text-sm font-bold text-teal-900 mt-2 md:mt-0 text-center md:text-left flex items-center gap-1.5 justify-center">
+                    📢 <span class="bg-teal-200 text-teal-800 px-2 py-0.5 rounded-full text-[10px]">TIPS</span> Jawab 7 pertanyaan dengan benar untuk memanjat ke atas dan mengambil hadiah utama!
+                </p>
+                <div class="flex items-center gap-3 mt-2 md:mt-0">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">Suara:</span>
+                    <button onclick="toggleAudio()" id="audio-toggle-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-full shadow transition-all active:scale-95">
+                        🔊 AKTIF
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- STAGE 4: END GAME PAGE (CONFETTI & PODIUM) -->
+        <div id="page-winner" class="hidden flex-grow flex flex-col justify-center items-center py-6">
+            <div class="text-center max-w-lg bg-white/95 border-4 border-emerald-400 p-8 rounded-[36px] shadow-2xl relative overflow-hidden">
+                <!-- Celebratory Confetti Canvas -->
+                <canvas id="winner-confetti" class="absolute inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+                <div class="relative z-10">
+                    <div class="text-6xl md:text-8xl mb-4 animate-bounce-slow">🏆👑</div>
+                    <span class="px-4 py-1 rounded-full bg-red-100 text-red-600 font-extrabold text-xs uppercase tracking-widest">Panjat Pinang Selesai!</span>
+                    
+                    <h1 class="text-3xl md:text-5xl font-black text-slate-800 mt-4 leading-tight">SELAMAT UNTUK PEMENANG!</h1>
+                    
+                    <!-- Winner Profile Display -->
+                    <div id="winner-display-box" class="my-6 p-5 bg-gradient-to-r from-yellow-100 via-amber-100 to-yellow-50 border-2 border-yellow-300 rounded-3xl flex flex-col items-center shadow-inner">
+                        <span id="winner-avatar" class="text-6xl mb-2">👦</span>
+                        <h2 id="winner-name" class="text-2xl md:text-3xl font-black text-amber-900">PEMAIN 1 (MERAH)</h2>
+                        <p class="text-sm font-semibold text-amber-700 mt-1">Berhasil memanjat ke puncak paling cepat!</p>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center items-stretch mt-6">
+                        <button onclick="restartGame()" class="bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-extrabold text-lg px-8 py-3.5 rounded-2xl hover:scale-105 active:scale-95 shadow-md shadow-emerald-200 border-b-4 border-emerald-700 transition-all flex items-center justify-center gap-2">
+                            🔄 Main Lagi
+                        </button>
+                        <button onclick="goToPage('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-lg px-8 py-3.5 rounded-2xl active:scale-95 border-b-4 border-slate-300 transition-all flex items-center justify-center gap-2">
+                            🏠 Menu Utama
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Footnote Credits -->
+    <div class="text-center text-[10px] md:text-xs text-teal-800/60 font-semibold py-2 shrink-0">
+        🇮🇩 Game Edukasi Anak Bangsa - Panjat Pinang Matematika © 2026
+    </div>
+
+    <script>
+        // Global State variables
+        const state = {
+            page: 'home',
+            mode: 'solo', // 'solo' (vs Bot/AI) or 'duo' (Local 2-player)
+            operation: '+',
+            level: 'beginner',
+            audioActive: true,
+            p1: {
+                score: 0,
+                questionText: '',
+                correctAnswer: 0,
+                currentInput: '',
+                shake: false
+            },
+            p2: {
+                score: 0,
+                questionText: '',
+                correctAnswer: 0,
+                currentInput: '',
+                shake: false
+            },
+            winner: null
+        };
+
+        // Bot configuration for Solo Mode
+        let botClimbTimer = null;
+
+        // Toggle sound setting
+        function toggleAudio() {
+            state.audioActive = !state.audioActive;
+            const btn = document.getElementById('audio-toggle-btn');
+            if (state.audioActive) {
+                btn.innerText = '🔊 AKTIF';
+                btn.className = "bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-full shadow transition-all active:scale-95";
+            } else {
+                btn.innerText = '🔇 MATI';
+                btn.className = "bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3 py-1.5 rounded-full shadow transition-all active:scale-95";
+            }
+            if (state.audioActive) playSound('click');
+        }
+
+        // Navigation controls
+        function goToPage(targetPage) {
+            if (state.audioActive) playSound('click');
+
+            // Hide all pages
+            document.getElementById('page-home').classList.add('hidden');
+            document.getElementById('page-level').classList.add('hidden');
+            document.getElementById('page-game').classList.add('hidden');
+            document.getElementById('page-winner').classList.add('hidden');
+
+            // Show selected page
+            document.getElementById('page-' + targetPage).classList.remove('hidden');
+            state.page = targetPage;
+
+            // Page entrance initializations
+            if (targetPage === 'winner') {
+                if (state.audioActive) playSound('win');
+                startConfettiEffect();
+            } else {
+                stopConfettiEffect();
+            }
+
+            // Stop Bot timer if we exit gameplay
+            if (targetPage !== 'game') {
+                if (botClimbTimer) {
+                    clearInterval(botClimbTimer);
+                    botClimbTimer = null;
+                }
+            }
+        }
+
+        // Mode setter ('solo' vs 'duo')
+        function setGameMode(mode) {
+            state.mode = mode;
+            if (state.audioActive) playSound('click');
+
+            const btnSolo = document.getElementById('btn-mode-solo');
+            const btnDuo = document.getElementById('btn-mode-duo');
+            const tickSolo = document.getElementById('mode-solo-tick');
+            const tickDuo = document.getElementById('mode-duo-tick');
+
+            if (mode === 'solo') {
+                btnSolo.className = "relative overflow-hidden group flex flex-col items-center justify-center p-3 rounded-2xl transition-all duration-200 border-2 border-blue-400 bg-blue-50 hover:bg-blue-100/70 shadow-md";
+                btnDuo.className = "relative overflow-hidden group flex flex-col items-center justify-center p-3 rounded-2xl transition-all duration-200 border border-slate-200 bg-white hover:bg-teal-50 shadow-sm";
+                tickSolo.classList.remove('hidden');
+                tickDuo.classList.add('hidden');
+            } else {
+                btnSolo.className = "relative overflow-hidden group flex flex-col items-center justify-center p-3 rounded-2xl transition-all duration-200 border border-slate-200 bg-white hover:bg-teal-50 shadow-sm";
+                btnDuo.className = "relative overflow-hidden group flex flex-col items-center justify-center p-3 rounded-2xl transition-all duration-200 border-2 border-teal-500 bg-teal-50 hover:bg-teal-100/70 shadow-md";
+                tickSolo.classList.add('hidden');
+                tickDuo.classList.remove('hidden');
+            }
+        }
+
+        // Selected operation on page 1
+        function selectOperation(op) {
+            state.operation = op;
+            
+            // Set dynamic badges based on operations
+            const badge = document.getElementById('selected-op-badge');
+            let opLabel = 'PENJUMLAHAN';
+            let descOp = '+';
+            if (op === '-') { opLabel = 'PENGURANGAN'; descOp = '-'; }
+            if (op === '*') { opLabel = 'PERKALIAN'; descOp = '×'; }
+            if (op === '/') { opLabel = 'PEMBAGIAN'; descOp = '÷'; }
+            badge.innerText = `Mode: ${opLabel}`;
+
+            // Update level card sub-descriptions
+            document.getElementById('label-desc-beginner').innerText = `1 Angka ${descOp} 1 Angka`;
+            document.getElementById('label-desc-amateur').innerText = `Campuran 1 Angka & 2 Angka`;
+            document.getElementById('label-desc-pro').innerText = `2 Angka ${descOp} 2 Angka`;
+
+            goToPage('level');
+        }
+
+        // Select level of difficulty on page 2
+        function selectLevel(lvl) {
+            state.level = lvl;
+            setupGame();
+            goToPage('game');
+        }
+
+        // Math Equation Generator
+        function generateMathQuestion(op, level) {
+            let num1, num2;
+            if (level === 'beginner') {
+                // 1 Digit
+                if (op === '+') {
+                    num1 = Math.floor(Math.random() * 8) + 1; // 1-8
+                    num2 = Math.floor(Math.random() * 8) + 1; // 1-8
+                } else if (op === '-') {
+                    num1 = Math.floor(Math.random() * 8) + 2; // 2-9
+                    num2 = Math.floor(Math.random() * (num1 - 1)) + 1; // avoid negative, keep solution positive and non-zero
+                } else if (op === '*') {
+                    num1 = Math.floor(Math.random() * 5) + 1; // 1-5 (simpler for beginner)
+                    num2 = Math.floor(Math.random() * 5) + 1; // 1-5
+                } else if (op === '/') {
+                    num2 = Math.floor(Math.random() * 4) + 2; // divisor 2-5
+                    let result = Math.floor(Math.random() * 4) + 1; // result 1-4
+                    num1 = num2 * result; // dividend
+                }
+            } else if (level === 'amateur') {
+                // 1 Digit and 2 Digit mixed
+                if (op === '+') {
+                    if (Math.random() > 0.5) {
+                        num1 = Math.floor(Math.random() * 9) + 1;
+                        num2 = Math.floor(Math.random() * 40) + 10;
+                    } else {
+                        num1 = Math.floor(Math.random() * 40) + 10;
+                        num2 = Math.floor(Math.random() * 9) + 1;
+                    }
+                } else if (op === '-') {
+                    num1 = Math.floor(Math.random() * 50) + 10; // 10-59
+                    num2 = Math.floor(Math.random() * 9) + 1;  // 1-9
+                } else if (op === '*') {
+                    num1 = Math.floor(Math.random() * 12) + 2; // 2-13
+                    num2 = Math.floor(Math.random() * 5) + 2;  // 2-6
+                } else if (op === '/') {
+                    num2 = Math.floor(Math.random() * 6) + 2; // 2-7
+                    let result = Math.floor(Math.random() * 7) + 3; // 3-9
+                    num1 = num2 * result;
+                }
+            } else { // pro
+                // 2 Digit
+                if (op === '+') {
+                    num1 = Math.floor(Math.random() * 80) + 10;
+                    num2 = Math.floor(Math.random() * 80) + 10;
+                } else if (op === '-') {
+                    num1 = Math.floor(Math.random() * 80) + 19; // 19-99
+                    num2 = Math.floor(Math.random() * (num1 - 10)) + 10; // avoid negative, ensure double digit answer
+                } else if (op === '*') {
+                    num1 = Math.floor(Math.random() * 11) + 10; // 10-20
+                    num2 = Math.floor(Math.random() * 8) + 3;  // 3-10
+                } else if (op === '/') {
+                    num2 = Math.floor(Math.random() * 8) + 5; // 5-12
+                    let result = Math.floor(Math.random() * 8) + 5; // 5-12
+                    num1 = num2 * result;
+                }
+            }
+
+            let displayOp = op;
+            if (op === '*') displayOp = '×';
+            if (op === '/') displayOp = '÷';
+
+            let realAnswer;
+            if (op === '+') realAnswer = num1 + num2;
+            else if (op === '-') realAnswer = num1 - num2;
+            else if (op === '*') realAnswer = num1 * num2;
+            else if (op === '/') realAnswer = num1 / num2;
+
+            return {
+                questionText: `${num1} ${displayOp} ${num2} = ?`,
+                correctAnswer: realAnswer
+            };
+        }
+
+        // Setup initial variables and questions for game start
+        function setupGame() {
+            // Reset scores
+            state.p1.score = 0;
+            state.p1.currentInput = '';
+            state.p2.score = 0;
+            state.p2.currentInput = '';
+
+            // Generate initial questions
+            const q1 = generateMathQuestion(state.operation, state.level);
+            state.p1.questionText = q1.questionText;
+            state.p1.correctAnswer = q1.correctAnswer;
+
+            if (state.mode === 'duo') {
+                const q2 = generateMathQuestion(state.operation, state.level);
+                state.p2.questionText = q2.questionText;
+                state.p2.correctAnswer = q2.correctAnswer;
+                
+                // Show standard P2 board structure
+                document.getElementById('p2-question-active-wrapper').classList.remove('hidden');
+                document.getElementById('p2-keyboard-container').classList.remove('hidden');
+                document.getElementById('p2-bot-status').classList.add('hidden');
+                
+                // Update player text
+                document.getElementById('p2-title').innerText = "👧 PEMAIN 2 (BIRU)";
+                document.getElementById('p2-headband').className = "bg-gradient-to-r from-blue-500 to-white h-2 w-7 rounded-t border border-slate-400";
+                document.getElementById('p2-face').innerText = "👧";
+                document.getElementById('p2-jersey').className = "bg-blue-500 text-[10px] text-white font-bold px-2 py-0.5 rounded shadow-sm border border-blue-600 mt-[-3px]";
+                document.getElementById('p2-jersey').innerText = "2";
+            } else {
+                // Solo Mode VS AI Bot
+                document.getElementById('p2-question-active-wrapper').classList.add('hidden');
+                document.getElementById('p2-keyboard-container').classList.add('hidden');
+                document.getElementById('p2-bot-status').classList.remove('hidden');
+
+                // Adjust P2 avatars to be a computer robot
+                document.getElementById('p2-title').innerText = "🤖 BOT KOMPUTER";
+                document.getElementById('p2-headband').className = "bg-gradient-to-r from-indigo-500 to-slate-400 h-2 w-7 rounded-t border border-slate-400";
+                document.getElementById('p2-face').innerText = "🤖";
+                document.getElementById('p2-jersey').className = "bg-indigo-600 text-[10px] text-white font-bold px-1.5 py-0.5 rounded shadow-sm border border-indigo-700 mt-[-3px]";
+                document.getElementById('p2-jersey').innerText = "AI";
+
+                // Bot climb intervals based on difficulty levels
+                let botDelay = 6000; // default Amateur
+                let levelLabelText = "Sedang ⚡";
+                if (state.level === 'beginner') {
+                    botDelay = 8500; // Slow
+                    levelLabelText = "Lambat 🐢";
+                } else if (state.level === 'pro') {
+                    botDelay = 4200; // Fast
+                    levelLabelText = "Cepat 🔥";
+                }
+                document.getElementById('p2-bot-speed').innerText = levelLabelText;
+
+                // Start automatic climbing loop for Bot
+                if (botClimbTimer) clearInterval(botClimbTimer);
+                botClimbTimer = setInterval(() => {
+                    if (state.p2.score < 7 && state.p1.score < 7) {
+                        state.p2.score++;
+                        updateClimbingGraphics();
+                        if (state.audioActive) playSound('wrong'); // slight noise warning player computer climbed
+                        checkWinner();
+                    }
+                }, botDelay);
+            }
+
+            // Update UI renders
+            updateQuestionUI('p1');
+            updateQuestionUI('p2');
+            updateClimbingGraphics();
+        }
+
+        // Render question text & current answers
+        function updateQuestionUI(player) {
+            const container = document.getElementById(`${player}-question-container`);
+            
+            // Handle shaking animation triggers on error
+            if (state[player].shake) {
+                container.classList.add('animate-shake');
+                setTimeout(() => {
+                    container.classList.remove('animate-shake');
+                    state[player].shake = false;
+                }, 400);
+            }
+
+            document.getElementById(`${player}-question`).innerText = state[player].questionText;
+            
+            // Set answer string display
+            const ansDisplay = document.getElementById(`${player}-answer-display`);
+            if (ansDisplay) {
+                if (state[player].currentInput === '') {
+                    ansDisplay.innerHTML = '&nbsp;';
+                } else {
+                    ansDisplay.innerText = state[player].currentInput;
+                }
+            }
+
+            // Correct count header badges
+            document.getElementById(`${player}-correct-badge`).innerText = `BENAR: ${state[player].score}/7`;
+            
+            // Progress Fill bar
+            const percent = Math.min((state[player].score / 7) * 100, 100);
+            document.getElementById(`${player}-progress-fill`).style.width = percent + '%';
+        }
+
+        // Move Avatars on SVG graphic relative to current scores
+        function updateClimbingGraphics() {
+            // Total height available: from bottom 10% to top 80% (span of 70% height)
+            // Each correct answer climbs 10% additional height
+            const bottomP1 = 10 + (state.p1.score * 10);
+            const bottomP2 = 10 + (state.p2.score * 10);
+
+            const p1Char = document.getElementById('p1-character');
+            const p2Char = document.getElementById('p2-character');
+
+            p1Char.style.bottom = `${bottomP1}%`;
+            p2Char.style.bottom = `${bottomP2}%`;
+
+            // Give little shake/jump when moving
+            p1Char.classList.add('scale-110');
+            p2Char.classList.add('scale-110');
+            setTimeout(() => {
+                p1Char.classList.remove('scale-110');
+                p2Char.classList.remove('scale-110');
+            }, 300);
+        }
+
+        // Keypad inputs handling
+        function pressKey(player, key) {
+            if (state.audioActive) playSound('click');
+
+            if (key === 'C') {
+                state[player].currentInput = '';
+            } else if (key === 'GO') {
+                validateAnswer(player);
+            } else {
+                // Prevent ridiculously long numbers
+                if (state[player].currentInput.length < 5) {
+                    state[player].currentInput += key;
+                }
+            }
+
+            updateQuestionUI(player);
+        }
+
+        // Validate user mathematical answer
+        function validateAnswer(player) {
+            const entered = parseInt(state[player].currentInput);
+            const correct = state[player].correctAnswer;
+
+            if (!isNaN(entered) && entered === correct) {
+                // Correct answer!
+                state[player].score++;
+                if (state.audioActive) playSound('correct');
+
+                // Visual feedback splash
+                const container = document.getElementById(`${player}-question-container`);
+                container.classList.add('bg-emerald-100');
+                setTimeout(() => {
+                    container.classList.remove('bg-emerald-100');
+                }, 300);
+
+                // Clear input
+                state[player].currentInput = '';
+
+                // Draw next math equation
+                if (state[player].score < 7) {
+                    const nextQ = generateMathQuestion(state.operation, state.level);
+                    state[player].questionText = nextQ.questionText;
+                    state[player].correctAnswer = nextQ.correctAnswer;
+                }
+
+                // Update UI elements
+                updateClimbingGraphics();
+                updateQuestionUI(player);
+
+                // Win checks
+                checkWinner();
+            } else {
+                // Incorrect answer!
+                if (state.audioActive) playSound('wrong');
+                state[player].shake = true;
+                state[player].currentInput = '';
+                
+                // Red flash visual helper
+                const container = document.getElementById(`${player}-question-container`);
+                container.classList.add('bg-red-100');
+                setTimeout(() => {
+                    container.classList.remove('bg-red-100');
+                }, 300);
+
+                updateQuestionUI(player);
+            }
+        }
+
+        // Check scores for winning states
+        function checkWinner() {
+            if (state.p1.score >= 7) {
+                state.winner = 'p1';
+                endGame('PEMAIN 1 (MERAH)', '👦');
+            } else if (state.p2.score >= 7) {
+                state.winner = 'p2';
+                if (state.mode === 'solo') {
+                    endGame('BOT KOMPUTER', '🤖');
+                } else {
+                    endGame('PEMAIN 2 (BIRU)', '👧');
+                }
+            }
+        }
+
+        // Finalize gameplay and display Winner modal page
+        function endGame(winnerName, avatar) {
+            // Stop computer climbs
+            if (botClimbTimer) {
+                clearInterval(botClimbTimer);
+                botClimbTimer = null;
+            }
+
+            // Update winner presentation cards
+            document.getElementById('winner-name').innerText = winnerName;
+            document.getElementById('winner-avatar').innerText = avatar;
+
+            goToPage('winner');
+        }
+
+        // Restart with same rules
+        function restartGame() {
+            setupGame();
+            goToPage('game');
+        }
+
+        // Keyboard Support for local Desktop PCs (Player 1 uses keyboard, Go button map Enter)
+        document.addEventListener('keydown', (event) => {
+            // Only route keypresses when on Gameplay page
+            if (state.page !== 'game') return;
+
+            // Route standard numbers & basic keys to P1
+            if (event.key >= '0' && event.key <= '9') {
+                pressKey('p1', event.key);
+            } else if (event.key === 'Backspace' || event.key === 'Delete') {
+                pressKey('p1', 'C');
+            } else if (event.key === 'Enter') {
+                pressKey('p1', 'GO');
+            }
+        });
+    </script>
+
+    <!-- Fully self-contained customized physics particles Confetti -->
+    <script>
+        let confettiInterval = null;
+        let confettiActive = false;
+        const canvas = document.getElementById('winner-confetti');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeConfettiCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+
+        window.addEventListener('resize', () => {
+            if (confettiActive) resizeConfettiCanvas();
+        });
+
+        class ConfettiParticle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height - canvas.height;
+                this.r = Math.random() * 6 + 4;
+                this.d = Math.random() * canvas.height;
+                this.color = `hsl(${Math.random() * 360}, 90%, 65%)`;
+                this.tilt = Math.random() * 10 - 5;
+                this.tiltAngleIncremental = Math.random() * 0.07 + 0.02;
+                this.tiltAngle = 0;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.lineWidth = this.r;
+                ctx.strokeStyle = this.color;
+                ctx.moveTo(this.x + this.tilt + this.r / 2, this.y);
+                ctx.lineTo(this.x + this.tilt, this.y + this.tilt + this.r / 2);
+                ctx.stroke();
+            }
+
+            update() {
+                this.tiltAngle += this.tiltAngleIncremental;
+                this.y += (Math.cos(this.tiltAngle) + 3 + this.r / 2) / 2;
+                this.x += Math.sin(this.tiltAngle);
+                this.tilt = Math.sin(this.tiltAngle - this.r / 2) * 5;
+
+                // Reset position when particle hits bottom
+                if (this.y > canvas.height) {
+                    this.x = Math.random() * canvas.width;
+                    this.y = -20;
+                    this.tilt = Math.random() * 10 - 5;
+                }
+            }
+        }
+
+        function animateConfetti() {
+            if (!confettiActive) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p) => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateConfetti);
+        }
+
+        function startConfettiEffect() {
+            confettiActive = true;
+            resizeConfettiCanvas();
+            particles = [];
+            for (let i = 0; i < 100; i++) {
+                particles.push(new ConfettiParticle());
+            }
+            animateConfetti();
+        }
+
+        function stopConfettiEffect() {
+            confettiActive = false;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles = [];
+        }
+    </script>
+</body>
+</html>
